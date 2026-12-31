@@ -16,8 +16,8 @@ const renderer = new THREE.WebGLRenderer({ canvas: $("game"), antialias: true })
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 const scene = new THREE.Scene();
 const cam3 = new THREE.PerspectiveCamera(55, 1, 0.1, 300);
-cam3.position.set(0, 4, 14);
-cam3.lookAt(0, 1.2, -10);
+cam3.position.set(0, 4, 13);
+cam3.lookAt(0, 0.2, -4);
 const sun = new THREE.DirectionalLight(0xffffff, 1);
 sun.position.set(5, 10, 5);
 scene.add(sun, new THREE.AmbientLight(0xffffff, 0.25));
@@ -197,6 +197,8 @@ function assignSlots() {
     if (best < 0) { slotPose[s] = null; continue; }
     used.add(best);
     const d = detections[best];
+    b.hipY += (d.hipY - b.hipY) * 0.012;
+    b.headY += (d.headY - b.headY) * 0.012;
     let act = "stand";
     if (d.hipY < b.hipY - 0.05) act = "jump";
     else if (d.headY > b.headY + 0.07) act = "duck";
@@ -307,14 +309,15 @@ function update(dt) {
       o.done = true;
       for (let s = 0; s < count; s++) {
         const p = players[s];
-        if (p.fall > 0 || !o.seen.has(s)) continue;
-        attempts[s]++;
+        if (p.fall > 0) continue;
+        if (o.seen.has(s)) attempts[s]++;
         if (o.ok.has(s)) {
           scores[s]++;
           burst(scene, p.g.position.x, 2.4);
           sound(true);
         } else {
           p.fall = FALL_TIME;
+          o.z = 99;            // hancurkan rintangan agar jatuhnya terlihat
           hitFlash();
           sound(false);
           flash("Ups!", 700);
@@ -322,7 +325,7 @@ function update(dt) {
       }
     }
   }
-  obstacles = obstacles.filter(o => { if (o.z > 14) { scene.remove(o.g); return false; } return true; });
+  obstacles = obstacles.filter(o => { if (o.z > 8) { scene.remove(o.g); return false; } return true; });
 
   for (let s = 0; s < count; s++) animatePlayer(s, dt);
 

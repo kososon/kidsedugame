@@ -77,13 +77,13 @@ export function makeDizzy() {
   return g;
 }
 
-// Jatuh ke depan, tergeletak sebentar, lalu bangun lagi
+// Jatuh terjengkang, tergeletak sebentar, lalu bangun lagi
 export function animateFall(p, dt) {
   if (p.fall <= 0) return false;
   p.fall -= dt;
   const u = Math.min(1, 1 - p.fall / FALL_TIME);
   const k = u < 0.25 ? u / 0.25 : u < 0.7 ? 1 : (1 - u) / 0.3;
-  p.g.rotation.set(k * 1.2, 0, 0);
+  p.g.rotation.set(-k * 1.15, 0, 0);
   p.g.position.y = u < 0.25 ? Math.sin(u / 0.25 * Math.PI) * 0.7 : 0;
   p.g.scale.y = 1;
   p.armL.rotation.x = p.armR.rotation.x = -2.4 * k;
