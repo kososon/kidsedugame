@@ -8,94 +8,66 @@
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#0a0220;color:#fff;font-family:"Fredoka",system-ui,sans-serif;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#fff;font-family:"Fredoka",system-ui,sans-serif}
 #game{position:fixed;inset:0;width:100%;height:100%;display:block}
-.panel{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:radial-gradient(circle at center,rgba(12,10,34,.28),rgba(8,6,26,.62));z-index:10;overflow-y:auto}
+.panel{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:rgba(10,8,30,.6);z-index:10}
 .hidden{display:none!important}
-h1{font-size:clamp(34px,6vw,70px);margin:0;font-weight:700;letter-spacing:.5px;text-shadow:0 5px 18px rgba(0,0,0,.55),0 3px 0 rgba(0,0,0,.35)}
-p{margin:0;font-size:clamp(15px,2.1vw,22px);opacity:.96;text-shadow:0 2px 8px rgba(0,0,0,.6)}
-.group{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:980px}
-button{font:700 clamp(15px,2vw,22px) "Fredoka",system-ui,sans-serif;padding:10px 22px;border:3px solid rgba(255,255,255,.85);border-radius:18px;background:rgba(255,255,255,.95);color:#231d47;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.32);transition:transform .08s,background .15s}
-button:hover{transform:translateY(-2px)}
-button:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.32)}
+h1{font-size:clamp(34px,6vw,72px);margin:0;font-weight:700;letter-spacing:.5px}
+p{margin:0;font-size:clamp(16px,2.2vw,24px);opacity:.92}
+.group{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+button{font:700 clamp(16px,2.2vw,24px) "Fredoka",system-ui,sans-serif;padding:12px 24px;border:3px solid transparent;border-radius:18px;background:#fff;color:#2a2550;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.3)}
 button:focus-visible{outline:4px solid #ffd43b;outline-offset:3px}
 button.on{background:#ffd43b;border-color:#fff}
-button.go{background:#69db7c;font-size:clamp(18px,2.5vw,28px);padding:12px 36px}
-.legend{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;font-size:clamp(13px,1.6vw,17px)}
-.legend span{background:rgba(0,0,0,.42);border:2px solid rgba(255,255,255,.45);border-radius:999px;padding:5px 14px;backdrop-filter:blur(4px)}
-#big{font-size:clamp(64px,13vw,160px);font-weight:700;text-shadow:0 7px 0 rgba(0,0,0,.38),0 0 28px rgba(255,255,255,.35);background:none;pointer-events:none}
-#camWrap{position:fixed;left:14px;bottom:14px;width:240px;aspect-ratio:16/9;border-radius:14px;border:3px solid #fff;overflow:hidden;background:#000;box-shadow:0 6px 20px rgba(0,0,0,.45);z-index:5}
-#cam,#camOverlay{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
-#camOverlay{pointer-events:none}
-#hud{position:fixed;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none;z-index:4}
-#hudLeft{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
-#timer{font-size:clamp(28px,4vw,42px);font-weight:700;background:rgba(0,0,0,.42);border:2px solid rgba(255,255,255,.45);padding:5px 18px;border-radius:16px;backdrop-filter:blur(4px)}
-#worldBadge{font-size:17px;font-weight:700;background:rgba(0,0,0,.42);border:2px solid rgba(255,255,255,.4);padding:4px 14px;border-radius:999px}
-#chips{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:65vw}
-.chip{padding:7px 14px;border-radius:14px;font-size:clamp(14px,1.8vw,19px);font-weight:700;color:#1d1640;border:3px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.28);display:flex;align-items:center;gap:6px}
-.chip .act{background:rgba(255,255,255,.68);padding:2px 8px;border-radius:999px;font-size:.82em}
-.chip.fall{animation:shake .25s linear 2}
-@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
-#bar{position:fixed;right:14px;bottom:14px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;z-index:6}
-#bar button{padding:8px 14px;font-size:16px;border-radius:14px}
-#stars{font-size:clamp(50px,9vw,110px);letter-spacing:6px;text-shadow:0 6px 16px rgba(0,0,0,.4)}
-#endInfo{background:rgba(0,0,0,.42);padding:12px 24px;border-radius:16px;border:2px solid rgba(255,255,255,.45)}
-@media (max-width:640px){
-  #camWrap{width:150px;left:10px;bottom:10px}
-  #bar{right:10px;bottom:10px;max-width:56vw}
-  #bar button{font-size:13px;padding:6px 10px}
-}
+button.go{background:#69db7c}
+#big{font-size:clamp(70px,14vw,180px);font-weight:700;text-shadow:0 6px 0 rgba(0,0,0,.35)}
+#cam{position:fixed;left:14px;bottom:14px;width:240px;border-radius:14px;border:3px solid #fff;transform:scaleX(-1);z-index:5}
+#hud{position:fixed;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:4}
+#timer{font-size:40px;font-weight:700;background:rgba(0,0,0,.35);padding:6px 18px;border-radius:16px}
+#chips{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.chip{padding:8px 16px;border-radius:14px;font-size:20px;font-weight:700;color:#1d1640;border:3px solid #fff}
+#bar{position:fixed;right:14px;bottom:14px;display:flex;gap:10px;z-index:6}
+#bar button{padding:8px 16px;font-size:18px}
+#stars{font-size:clamp(50px,9vw,110px);letter-spacing:6px}
+.sun{background:repeating-conic-gradient(from 0deg,#ffd84a 0 8deg,#ffc52e 8deg 16deg)!important;color:#2b1650}
+.sun h1{color:#ff2d7a;text-shadow:0 6px 0 #2b1650,-3px -3px 0 #fff,3px -3px 0 #fff,-3px 3px 0 #fff,3px 3px 0 #fff}
+.sun p{color:#3a1d5c;opacity:1;font-weight:700}
+.sun button{border:4px solid #2b1650;color:#2b1650;background:#fff}
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
-<div id="camWrap">
-  <video id="cam" autoplay playsinline muted></video>
-  <canvas id="camOverlay"></canvas>
-</div>
+<video id="cam" autoplay playsinline muted></video>
 
 <div id="hud" class="hidden">
-  <div id="hudLeft">
-    <div id="timer">05:00</div>
-    <div id="worldBadge"></div>
-  </div>
+  <div id="timer">05:00</div>
   <div id="chips"></div>
 </div>
 <div id="bar" class="hidden">
-  <button id="bSound">🔊 Suara</button>
-  <button id="bWorld">Ganti dunia</button>
   <button id="bPause">Jeda</button>
   <button id="bNext">Ganti rintangan</button>
   <button id="bStop">Menu</button>
 </div>
 
-<div id="menu" class="panel">
+<div id="menu" class="panel sun">
   <h1>Game Rintangan</h1>
   <p>Berapa pemain?</p>
   <div class="group" id="counts"></div>
   <p>Pilih dunia</p>
   <div class="group" id="styles"></div>
-  <div class="legend">
-    <span>⬆️ Lompat palang rendah</span>
-    <span>⬇️ Tunduk palang tinggi</span>
-    <span>↔️ Geser ke celah</span>
-    <span>🙌 Tangan, kaki &amp; kepala ikut bergerak</span>
-  </div>
   <button id="bStart" class="go">Mulai</button>
   <p id="status">Izinkan akses kamera. Ucapkan: start, pause, stop, next.</p>
-  <p id="voice" style="font-size:14px;opacity:.85"></p>
+  <p id="voice" style="font-size:15px;opacity:.75"></p>
 </div>
 
 <div id="calib" class="panel hidden">
   <h1 id="cText">Kalibrasi</h1>
   <p id="cSub"></p>
 </div>
-<div id="big" class="panel hidden"></div>
+<div id="big" class="panel hidden" style="background:none;pointer-events:none"></div>
 
 <div id="pause" class="panel hidden">
   <h1>Istirahat dulu ya</h1>
-  <p>Ucapkan "start" atau klik lanjut untuk bermain.</p>
-  <button id="bResume" class="go">Lanjut</button>
+  <p>Ucapkan "start" untuk lanjut bermain.</p>
 </div>
 
 <div id="end" class="panel hidden">
