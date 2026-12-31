@@ -110,14 +110,16 @@ function spawnDeco(z) {
 }
 
 // ---------- Karakter ----------
+// Gaya chibi: kepala besar, badan dan kaki pendek, bahan mengkilap seperti mainan
+const TOY = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.35, metalness: 0.0 });
 function makePlayer(hex) {
-  const skin = M(0xf1c27d), shirt = M(hex), pants = M(0x33335a);
-  const body = BX(0.7, 0.8, 0.4, 0, 1.1, 0, shirt);
-  const head = G(SP(0.35, 0, 0, 0, skin)); head.position.set(0, 1.75, 0);
-  const armL = G(BX(0.2, 0.7, 0.2, 0, -0.35, 0, skin)); armL.position.set(-0.5, 1.45, 0);
-  const armR = G(BX(0.2, 0.7, 0.2, 0, -0.35, 0, skin)); armR.position.set(0.5, 1.45, 0);
-  const legL = G(BX(0.25, 0.8, 0.25, 0, -0.4, 0, pants)); legL.position.set(-0.2, 0.8, 0);
-  const legR = G(BX(0.25, 0.8, 0.25, 0, -0.4, 0, pants)); legR.position.set(0.2, 0.8, 0);
+  const skin = TOY(0xffd2a0), shirt = TOY(hex), pants = TOY(0x3a3d8f);
+  const body = BX(0.6, 0.5, 0.4, 0, 0.95, 0, shirt);
+  const head = G(SP(0.6, 0, 0, 0, skin)); head.position.set(0, 1.55, 0);
+  const armL = G(BX(0.18, 0.5, 0.18, 0, -0.25, 0, skin)); armL.position.set(-0.38, 1.15, 0);
+  const armR = G(BX(0.18, 0.5, 0.18, 0, -0.25, 0, skin)); armR.position.set(0.38, 1.15, 0);
+  const legL = G(BX(0.24, 0.45, 0.24, 0, -0.22, 0, pants)); legL.position.set(-0.18, 0.45, 0);
+  const legR = G(BX(0.24, 0.45, 0.24, 0, -0.22, 0, pants)); legR.position.set(0.18, 0.45, 0);
   const board = BX(0.9, 0.06, 1.8, 0, -0.03, 0.1, M(0xffb703));
   board.visible = theme.board;
   const g = G(body, head, armL, armR, legL, legR, board);
