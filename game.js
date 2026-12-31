@@ -3,6 +3,9 @@ import { THEMES, DECO, pick, M, mk, BX, SP, G } from "./scenes.js";
 
 import { FALL_TIME, initLook, applySky, addFace, makeDizzy, animateFall, burst, hitFlash, sound, updateFx, shadowAll } from "./fx.js";
 
+import { playMusic, pauseMusic, stopMusic, say } from "./audio.js";
+import { groundTexture, scrollGround } from "./fx.js";
+
 const $ = id => document.getElementById(id);
 const video = $("cam");
 const NAMES = ["Pemain 1", "Pemain 2", "Pemain 3", "Pemain 4"];
@@ -20,7 +23,7 @@ cam3.position.set(0, 4, 13);
 cam3.lookAt(0, 0.2, -4);
 const sun = new THREE.DirectionalLight(0xffffff, 1);
 sun.position.set(5, 10, 5);
-scene.add(sun, new THREE.AmbientLight(0xffffff, 0.25));
+scene.add(sun, new THREE.AmbientLight(0xffffff, 0.35));
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 400), new THREE.MeshStandardMaterial({ color: 0x333333 }));
 ground.rotation.x = -Math.PI / 2;
 ground.position.z = -180;
@@ -60,6 +63,7 @@ function laneX(i) { return (i - (count - 1) / 2) * LANE_GAP; }
 function applyTheme() {
   theme = THEMES[themeKey];
   applySky(scene, theme);
+  groundTexture(themeKey, ground);
   scene.fog = new THREE.FogExp2(theme.fog, theme.density);
   ground.material.color.setHex(theme.ground);
   sun.color.setHex(theme.sun);
@@ -99,6 +103,9 @@ function makePlayer(hex) {
   addFace(head);
   const dizzy = makeDizzy();
   const g = G(body, head, armL, armR, legL, legR, board, dizzy);
+  head.add(SP(0.58, 0, 0.06, -0.08, M(0x6b3a22)));      // rambut belakang
+  g.add(BX(0.42, 0.4, 0.2, 0, 0.95, -0.3, M(hex)));   // tas punggung, warnanya sama dengan baju
+  g.rotation.y = Math.PI;
   shadowAll(g);
   return { g, head, armL, armR, legL, legR, board, dizzy, fall: 0 };
 }
@@ -233,11 +240,25 @@ function finishCalib() {
     for (const k in b) b[k] /= n;
     baselines.push(b);
   }
-  mode = "play";
   startNewGame();
+  stopMusic();
   $("calib").classList.add("hidden");
   showPlayUI();
-  flash("Ayo!");
+  startCountdown();
+}
+
+// ---------- Hitung mundur ----------
+const COUNT = [["1", "One"], ["2", "Two"], ["3", "Three"], ["GO!", "Go!"]];
+let countStep = 0, countT = 0;
+function startCountdown() { mode = "count"; countStep = 0; countT = 0; }
+function countFrame(dt) {
+  countT -= dt;
+  if (countT > 0) return;
+  if (countStep >= COUNT.length) { mode = "play"; playMusic(); return; }
+  flash(COUNT[countStep][0], 900);
+  say(COUNT[countStep][1]);
+  countStep++;
+  countT = 1;
 }
 
 // ---------- Rintangan ----------
@@ -387,6 +408,7 @@ function nextPattern() {
 
 function toMenu() {
   mode = "menu";
+  stopMusic();
   obstacles.forEach(o => scene.remove(o.g));
   obstacles = [];
   ["hud", "bar", "pause", "calib", "end"].forEach(id => $(id).classList.add("hidden"));
@@ -395,6 +417,7 @@ function toMenu() {
 
 function endGame() {
   mode = "end";
+  stopMusic();
   const total = attempts.reduce((a, b) => a + b, 0);
   const got = scores.reduce((a, b) => a + b, 0);
   const r = total ? got / total : 0;
@@ -412,10 +435,10 @@ function cmd(c) {
   lastCmd = now;
   if (c === "start") {
     if (mode === "menu") beginCalib();
-    else if (mode === "pause") { mode = "play"; $("pause").classList.add("hidden"); }
+    else if (mode === "pause") { $("pause").classList.add("hidden"); startCountdown(); }
     else if (mode === "end") { toMenu(); beginCalib(); }
   } else if (c === "pause") {
-    if (mode === "play") { mode = "pause"; $("pause").classList.remove("hidden"); }
+    if (mode === "play" || mode === "count") { pauseMusic(); mode = "pause"; $("pause").classList.remove("hidden"); }
   } else if (c === "stop") {
     if (mode !== "menu") toMenu();
   } else if (c === "next") {
@@ -480,6 +503,13 @@ function loop(now) {
   readPoses();
   if (extras) extras.update(dt, mode === "play" ? speed : 0, now / 1000);
   if (mode === "calib") calibFrame(dt);
+  if (mode === "count") {
+    assignSlots();
+    for (let s = 0; s < count; s++) animatePlayer(s, dt);
+    updateHud();
+    countFrame(dt);
+  }
+  if (mode === "play") scrollGround(ground, speed * dt);
   if (mode === "play") {
     assignSlots();
     update(dt);

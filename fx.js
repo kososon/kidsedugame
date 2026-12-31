@@ -11,9 +11,12 @@ export function initLook(renderer, scene, sun, ground) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   sun.castShadow = true;
-  sun.position.set(6, 14, 14);
-  sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, far: 60 });
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.bias = -0.0005;
+  sun.position.set(12, 18, 2);
+  sun.target.position.set(0, 0, -12);
+  scene.add(sun.target);
+  Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, far: 80 });
   sun.shadow.camera.updateProjectionMatrix();
   ground.receiveShadow = true;
   scene.add(new THREE.HemisphereLight(0xffffff, 0x886644, 0.35));
@@ -83,7 +86,7 @@ export function animateFall(p, dt) {
   p.fall -= dt;
   const u = Math.min(1, 1 - p.fall / FALL_TIME);
   const k = u < 0.25 ? u / 0.25 : u < 0.7 ? 1 : (1 - u) / 0.3;
-  p.g.rotation.set(-k * 1.15, 0, 0);
+  p.g.rotation.set(-k * 1.15, Math.PI, 0);
   p.g.position.y = u < 0.25 ? Math.sin(u / 0.25 * Math.PI) * 0.7 : 0;
   p.g.scale.y = 1;
   p.armL.rotation.x = p.armR.rotation.x = -2.4 * k;
@@ -139,4 +142,34 @@ export function updateFx(scene, camera, dt) {
   shake = Math.max(0, shake - dt);
   camera.position.x = (Math.random() - 0.5) * shake;
   if (sky && !sky.userData.night) sky.children.forEach(c => { c.position.x += dt * 0.6; if (c.position.x > 120) c.position.x = -120; });
+}
+
+// Tekstur tanah dibuat lewat canvas; digeser saat bermain agar terasa berlari maju
+export function groundTexture(kind, ground) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const x = c.getContext("2d");
+  x.fillStyle = "#c4c4c4";
+  x.fillRect(0, 0, 256, 256);
+  const dot = (color, w, h) => { x.fillStyle = color; x.fillRect(Math.random() * 256, Math.random() * 256, w, h); };
+  if (kind === "neon" || kind === "kota") {
+    x.fillStyle = "#666"; x.fillRect(0, 0, 256, 256);
+    x.strokeStyle = "#fff"; x.lineWidth = 8; x.strokeRect(0, 0, 256, 256);
+  } else if (kind === "gunung") {
+    for (let i = 0; i < 900; i++) dot(pick(["#fff", "#888", "#aaa"]), 3, 12);
+  } else {
+    for (let i = 0; i < 1500; i++) dot(pick(["#fff", "#999"]), 4, 4);
+    x.strokeStyle = "#e8e8e8"; x.lineWidth = 6;
+    for (let y = 20; y < 256; y += 50) { x.beginPath(); x.moveTo(0, y); x.quadraticCurveTo(128, y + 26, 256, y); x.stroke(); }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(16, 80);
+  t.anisotropy = 8;
+  if (ground.material.map) ground.material.map.dispose();
+  ground.material.map = t;
+  ground.material.needsUpdate = true;
+}
+export function scrollGround(ground, distance) {
+  if (ground.material.map) ground.material.map.offset.y = (ground.material.map.offset.y + distance / 5) % 1;
 }

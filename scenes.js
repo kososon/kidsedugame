@@ -223,7 +223,8 @@ function extrasGunung(scene) {
   for (let i = 0; i < 9; i++) {
     const h = 20 + Math.random() * 12;
     const m = CO(12 + Math.random() * 6, h, -60 + i * 15, h / 2, -110, M(0x6c7f96));
-    scene.add(m); objs.push(m);
+    const snow = CO(3.4, 6, m.position.x, h - 2.9, -109.5, M(W));
+    scene.add(m, snow); objs.push(m, snow);
   }
   return { objs, update() {} };
 }
@@ -234,7 +235,7 @@ function extrasKota(scene) {
   road.rotation.x = -Math.PI / 2; road.position.set(0, 0.02, -180);
   scene.add(road); objs.push(road);
   for (const sx of [-1, 1]) {
-    const walk = new THREE.Mesh(new THREE.PlaneGeometry(4, 400), M(0xbfc4cc));
+    const walk = new THREE.Mesh(new THREE.PlaneGeometry(4, 400), M(0x7d828c));
     walk.rotation.x = -Math.PI / 2; walk.position.set(sx * 6.5, 0.03, -180);
     scene.add(walk); objs.push(walk);
   }
@@ -274,10 +275,10 @@ function extrasSabana(scene) {
 
 // ---------- Dunia ----------
 export const THEMES = {
-  neon: { name: "Dunia Neon", sky: 0x0a0220, fog: 0x0a0220, density: 0.012, ground: 0x1b0836, sun: 0xff7ae0, sunI: 1.2, moon: 0xff3df2, obs: 0x00f0ff, glow: true, endGeo: () => new THREE.TorusGeometry(0.5, 0.08, 8, 20), endColor: 0xff3df2, decos: ["neonPillar", "neonOrbs"], board: false, extras: extrasNeon },
-  laut: { name: "Laut Berombak", sky: 0x7fd3f0, fog: 0xbfeaf8, density: 0.008, ground: 0x1d8fd1, sun: 0xfff2c4, sunI: 1.6, moon: 0xfff6c8, obs: 0xf4a261, glow: false, endGeo: () => new THREE.SphereGeometry(0.45, 12, 10), endColor: 0xffffff, decos: ["boat", "fisher", "palm"], board: true, extras: extrasLaut },
-  gunung: { name: "Gunung Berkabut", sky: 0x9aa7b0, fog: 0xb8c2c8, density: 0.03, ground: 0x4f6b4a, sun: 0xe8eef2, sunI: 1.0, moon: 0xe8eef2, obs: 0x8d99ae, glow: false, endGeo: () => new THREE.DodecahedronGeometry(0.6), endColor: 0x7d7f86, decos: ["pine", "rock", "sapi", "ayam", "tupai", "kerbau", "harimau"], board: false, extras: extrasGunung },
-  kota: { name: "Kota Malam", sky: 0x141a2e, fog: 0x1d2540, density: 0.015, ground: 0x2b2f3a, sun: 0xffd08a, sunI: 0.9, moon: 0xdfe8ff, obs: 0x5a6378, glow: false, endGeo: () => new THREE.ConeGeometry(0.4, 1.1, 8), endColor: 0xff8c1a, decos: ["mansion", "ruko", "office", "hospital", "halte", "lamp", "roadtree"], board: false, extras: extrasKota },
-  sabana: { name: "Pantai Senja", sky: 0xff9f5c, fog: 0xf5b377, density: 0.008, ground: 0xe9c98b, sun: 0xffe0a0, sunI: 1.4, moon: 0xffd27a, obs: 0x7f5539, glow: false, endGeo: () => new THREE.CylinderGeometry(0.3, 0.3, 1.2, 10), endColor: 0xa0785a, decos: ["palm", "tent", "cafe", "singer", "kids", "sandcastle"], board: false, extras: extrasSabana }
+  neon: { name: "Dunia Neon", sky: 0x0a0220, fog: 0x0a0220, density: 0.006, ground: 0x4a1d8c, sun: 0xff7ae0, sunI: 1.2, moon: 0xff3df2, obs: 0x00f0ff, glow: true, endGeo: () => new THREE.TorusGeometry(0.5, 0.08, 8, 20), endColor: 0xff3df2, decos: ["neonPillar", "neonOrbs"], board: false, extras: extrasNeon },
+  laut: { name: "Laut Berombak", sky: 0x7fd3f0, fog: 0xbfeaf8, density: 0.004, ground: 0x1d8fd1, sun: 0xfff2c4, sunI: 1.6, moon: 0xfff6c8, obs: 0xf4a261, glow: false, endGeo: () => new THREE.SphereGeometry(0.45, 12, 10), endColor: 0xffffff, decos: ["boat", "fisher", "palm"], board: true, extras: extrasLaut },
+  gunung: { name: "Gunung Berkabut", sky: 0x9aa7b0, fog: 0xb8c2c8, density: 0.011, ground: 0x6fa35a, sun: 0xe8eef2, sunI: 1.0, moon: 0xe8eef2, obs: 0x8d99ae, glow: false, endGeo: () => new THREE.DodecahedronGeometry(0.6), endColor: 0x7d7f86, decos: ["pine", "rock", "sapi", "ayam", "tupai", "kerbau", "harimau"], board: false, extras: extrasGunung },
+  kota: { name: "Kota Malam", sky: 0x141a2e, fog: 0x1d2540, density: 0.007, ground: 0x6a7285, sun: 0xffd08a, sunI: 1.2, moon: 0xdfe8ff, obs: 0x5a6378, glow: false, endGeo: () => new THREE.ConeGeometry(0.4, 1.1, 8), endColor: 0xff8c1a, decos: ["mansion", "ruko", "office", "hospital", "halte", "lamp", "roadtree"], board: false, extras: extrasKota },
+  sabana: { name: "Pantai Senja", sky: 0xff9f5c, fog: 0xf5b377, density: 0.004, ground: 0xe9c98b, sun: 0xffe0a0, sunI: 1.4, moon: 0xffd27a, obs: 0x7f5539, glow: false, endGeo: () => new THREE.CylinderGeometry(0.3, 0.3, 1.2, 10), endColor: 0xa0785a, decos: ["palm", "tent", "cafe", "singer", "kids", "sandcastle"], board: false, extras: extrasSabana }
 };
 export { DECO };

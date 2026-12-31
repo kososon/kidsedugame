@@ -7,6 +7,8 @@ Game rintangan berbasis gerakan tubuh. Kamera mendeteksi 1–4 pemain, lalu tiap
 - `game.js` : kamera, pelacakan pose, 3D (Three.js), dan perintah suara
 - `fx.js` : efek jatuh, konfeti, suara, bayangan, langit, dan wajah karakter
 - `scenes.js` : 5 dunia (latar, hewan, kendaraan, rintangan, air bergelombang)
+- `audio.js` : musik dan suara hitung mundur
+- `musik/musik.mp3` : musik latar (boleh diganti, nama file tetap sama)
 - `README.md` : panduan ini
 
 ## Cara deploy (GitHub Pages)
