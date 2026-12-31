@@ -1,6 +1,8 @@
 import { PoseLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
 import { THEMES, DECO, pick, M, mk, BX, SP, G } from "./scenes.js";
 
+import { FALL_TIME, initLook, applySky, addFace, makeDizzy, animateFall, burst, hitFlash, sound, updateFx, shadowAll } from "./fx.js";
+
 const $ = id => document.getElementById(id);
 const video = $("cam");
 const NAMES = ["Pemain 1", "Pemain 2", "Pemain 3", "Pemain 4"];
@@ -18,13 +20,14 @@ cam3.position.set(0, 4, 14);
 cam3.lookAt(0, 1.2, -10);
 const sun = new THREE.DirectionalLight(0xffffff, 1);
 sun.position.set(5, 10, 5);
-scene.add(sun, new THREE.AmbientLight(0xffffff, 0.6));
+scene.add(sun, new THREE.AmbientLight(0xffffff, 0.25));
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 400), new THREE.MeshStandardMaterial({ color: 0x333333 }));
 ground.rotation.x = -Math.PI / 2;
 ground.position.z = -180;
 scene.add(ground);
-const celestial = SP(8, 0, 30, -160, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+const celestial = SP(8, 0, 30, -160, new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }));
 scene.add(celestial);
+initLook(renderer, scene, sun, ground);
 
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
@@ -56,7 +59,7 @@ function laneX(i) { return (i - (count - 1) / 2) * LANE_GAP; }
 
 function applyTheme() {
   theme = THEMES[themeKey];
-  scene.background = new THREE.Color(theme.sky);
+  applySky(scene, theme);
   scene.fog = new THREE.FogExp2(theme.fog, theme.density);
   ground.material.color.setHex(theme.ground);
   sun.color.setHex(theme.sun);
@@ -65,6 +68,7 @@ function applyTheme() {
   if (extras) extras.objs.forEach(o => scene.remove(o));
   ground.visible = true;
   extras = theme.extras ? theme.extras(scene, ground) : null;
+  if (extras) extras.objs.forEach(o => { if (o.isMesh) o.receiveShadow = true; });
   obsMat = new THREE.MeshStandardMaterial({ color: theme.obs, emissive: theme.glow ? theme.obs : 0, emissiveIntensity: theme.glow ? 0.6 : 0 });
   decos.forEach(d => scene.remove(d.g));
   decos = [];
@@ -73,6 +77,7 @@ function applyTheme() {
 
 function spawnDeco(z) {
   const g = DECO[pick(theme.decos)]();
+  shadowAll(g);
   g.position.set((Math.random() < 0.5 ? -1 : 1) * (7 + Math.random() * 12), 0, z);
   scene.add(g);
   decos.push({ g, z });
@@ -91,8 +96,11 @@ function makePlayer(hex) {
   const legR = G(BX(0.24, 0.45, 0.24, 0, -0.22, 0, pants)); legR.position.set(0.18, 0.45, 0);
   const board = BX(0.9, 0.06, 1.8, 0, -0.03, 0.1, M(0xffb703));
   board.visible = theme.board;
-  const g = G(body, head, armL, armR, legL, legR, board);
-  return { g, head, armL, armR, legL, legR, board };
+  addFace(head);
+  const dizzy = makeDizzy();
+  const g = G(body, head, armL, armR, legL, legR, board, dizzy);
+  shadowAll(g);
+  return { g, head, armL, armR, legL, legR, board, dizzy, fall: 0 };
 }
 
 function buildScene() {
@@ -112,6 +120,7 @@ function buildScene() {
 // Menggerakkan karakter sesuai pose: lengan, kaki, kepala, lompat, tunduk, dan geser
 function animatePlayer(s, dt) {
   const P = players[s], q = slotPose[s];
+  if (animateFall(P, dt)) return;   // sedang jatuh: gerakan kamera diabaikan
   const act = q ? q.act : "stand";
   const tx = laneX(s) + (act === "right" ? 0.9 : act === "left" ? -0.9 : 0);
   P.g.position.x += (tx - P.g.position.x) * Math.min(1, dt * 10);
@@ -253,6 +262,7 @@ function spawnObstacle() {
   patternPos++;
   const dir = Math.random() < 0.5 ? -1 : 1;
   const g = buildObstacle(type, dir);
+  shadowAll(g);
   g.position.z = -60;
   scene.add(g);
   obstacles.push({ g, type, dir, z: -60, ok: new Set(), seen: new Set(), done: false });
@@ -287,17 +297,28 @@ function update(dt) {
   for (const o of obstacles) {
     o.z += speed * dt;
     o.g.position.z = o.z;
-    if (o.z >= 4.5 && o.z <= 7.5) {
+    if (o.z >= 2.5 && o.z <= 5.8) {   // toleransi sebelum rintangan mengenai badan
       for (let s = 0; s < count; s++) {
         if (slotPose[s]) o.seen.add(s);
         if (satisfied(o, s)) o.ok.add(s);
       }
     }
-    if (o.z > 7.5 && !o.done) {
+    if (o.z > 5.8 && !o.done) {
       o.done = true;
       for (let s = 0; s < count; s++) {
-        if (o.seen.has(s)) attempts[s]++;
-        if (o.ok.has(s)) scores[s]++;
+        const p = players[s];
+        if (p.fall > 0 || !o.seen.has(s)) continue;
+        attempts[s]++;
+        if (o.ok.has(s)) {
+          scores[s]++;
+          burst(scene, p.g.position.x, 2.4);
+          sound(true);
+        } else {
+          p.fall = FALL_TIME;
+          hitFlash();
+          sound(false);
+          flash("Ups!", 700);
+        }
       }
     }
   }
@@ -464,6 +485,7 @@ function loop(now) {
     bigTimer -= dt;
     if (bigTimer <= 0) $("big").classList.add("hidden");
   }
+  updateFx(scene, cam3, dt);
   renderer.render(scene, cam3);
   requestAnimationFrame(loop);
 }
