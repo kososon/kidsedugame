@@ -1,4 +1,5 @@
 import { PoseLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm";
+import { THEMES, DECO, pick, M, mk, BX, SP, G } from "./scenes.js";
 
 const $ = id => document.getElementById(id);
 const video = $("cam");
@@ -7,44 +8,6 @@ const COLORS = ["#ff4d6d", "#4dabf7", "#ffd43b", "#69db7c"];
 const HEX = [0xff4d6d, 0x4dabf7, 0xffd43b, 0x69db7c];
 const GAME_SECONDS = 300;
 const LANE_GAP = 2.4;
-
-// ---------- Helper bentuk 3D ----------
-const pick = a => a[Math.floor(Math.random() * a.length)];
-const M = (c, glow = false) => new THREE.MeshStandardMaterial(glow ? { color: c, emissive: c, emissiveIntensity: 1.2 } : { color: c });
-function mk(geo, m, x = 0, y = 0, z = 0) { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); return o; }
-const BX = (w, h, d, x, y, z, m) => mk(new THREE.BoxGeometry(w, h, d), m, x, y, z);
-const SP = (r, x, y, z, m) => mk(new THREE.SphereGeometry(r, 12, 10), m, x, y, z);
-const CY = (r, h, x, y, z, m) => mk(new THREE.CylinderGeometry(r, r, h, 10), m, x, y, z);
-const CO = (r, h, x, y, z, m) => mk(new THREE.ConeGeometry(r, h, 8), m, x, y, z);
-const G = (...kids) => { const g = new THREE.Group(); kids.forEach(k => g.add(k)); return g; };
-
-// ---------- Dekorasi latar (kiri dan kanan jalur) ----------
-const NEON = [0xff3df2, 0x00f0ff, 0xffe53b, 0x7cff6b];
-const DECO = {
-  neonPillar: () => G(BX(0.3, 6, 0.3, 0, 3, 0, M(0x2a2a55)), BX(2.4, 0.5, 0.2, 0, 6, 0, M(pick(NEON), true))),
-  neonOrbs: () => G(SP(0.6, 0, 3, 0, M(pick(NEON), true)), SP(0.4, 1.2, 5, 0.5, M(pick(NEON), true)), SP(0.3, -0.8, 6.5, 0, M(pick(NEON), true))),
-  boat: () => G(BX(2, 0.6, 0.9, 0, 0.3, 0, M(0x8a4b2a)), CY(0.05, 2.5, 0, 1.5, 0, M(0x6b3a1f)), BX(0.05, 1.6, 1.1, 0.05, 1.7, 0, M(0xffffff))),
-  fisher: () => G(BX(0.5, 1.2, 0.4, 0, 0.6, 0, M(0x2f6f9f)), SP(0.3, 0, 1.5, 0, M(0xf1c27d)), BX(0.05, 1.5, 0.05, 0.5, 1.4, 0, M(0x555555))),
-  wave: () => G(SP(1.2, 0, 0.4, 0, M(0x3fb8e0)), SP(0.8, 1.2, 0.3, 0, M(0xffffff))),
-  pine: () => G(CY(0.2, 1, 0, 0.5, 0, M(0x6b4423)), CO(0.9, 2.4, 0, 2.2, 0, M(0x2e5e3a))),
-  rock: () => mk(new THREE.DodecahedronGeometry(1.2), M(0x7d7f86), 0, 0.6, 0),
-  deer: () => { const c = 0x9b6b43; const g = G(BX(1.4, 0.7, 0.5, 0, 1, 0, M(c)), BX(0.5, 0.5, 0.4, 0.9, 1.5, 0, M(c)), BX(0.15, 0.8, 0.15, 0.5, 0.4, 0.15, M(0x6b4a2a)), BX(0.15, 0.8, 0.15, -0.5, 0.4, -0.15, M(0x6b4a2a))); g.userData.walk = true; return g; },
-  building: () => G(BX(3, 8, 3, 0, 4, 0, M(0x3a4156)), BX(3.1, 0.4, 3.1, 0, 2, 0, M(0xffd08a, true)), BX(3.1, 0.4, 3.1, 0, 4.5, 0, M(0xffd08a, true)), BX(3.1, 0.4, 3.1, 0, 6.5, 0, M(0xffd08a, true))),
-  lamp: () => G(CY(0.08, 4, 0, 2, 0, M(0x888888)), SP(0.35, 0, 4.2, 0, M(0xffe6a0, true))),
-  car: () => G(BX(2, 0.7, 1, 0, 0.5, 0, M(pick([0xd62828, 0x2a9d8f, 0xf4a261]))), BX(1.2, 0.6, 0.9, 0, 1.1, 0, M(0x222222))),
-  acacia: () => G(CY(0.2, 2.5, 0, 1.25, 0, M(0x6b4a2a)), SP(1.3, 0, 2.9, 0, M(0x4f7a2e))),
-  giraffe: () => { const c = 0xe0b050; const g = G(BX(1.6, 0.9, 0.5, 0, 2.2, 0, M(c)), BX(0.3, 1.6, 0.3, 0.7, 3.3, 0, M(c)), BX(0.6, 0.4, 0.4, 0.9, 4.1, 0, M(c)), BX(0.15, 1.5, 0.15, -0.5, 0.75, 0.15, M(0xb8862e)), BX(0.15, 1.5, 0.15, -0.5, 0.75, -0.15, M(0xb8862e))); g.userData.walk = true; return g; },
-  stone: () => SP(1, 0, 0.4, 0, M(0xa0785a))
-};
-
-// ---------- 5 dunia ----------
-const THEMES = {
-  neon:   { name: "Dunia Neon", sky: 0x0a0220, fog: 0x0a0220, density: 0.012, ground: 0x1b0836, sun: 0xff7ae0, moon: 0xff3df2, obs: 0x00f0ff, glow: true, endGeo: () => new THREE.TorusGeometry(0.5, 0.08, 8, 20), endColor: 0xff3df2, decos: ["neonPillar", "neonOrbs"], board: false },
-  laut:   { name: "Laut Berombak", sky: 0x7fd3f0, fog: 0x9fe0f5, density: 0.01, ground: 0x1d7bb0, sun: 0xffffff, moon: 0xfff3b0, obs: 0xf4a261, glow: false, endGeo: () => new THREE.SphereGeometry(0.45, 12, 10), endColor: 0xffffff, decos: ["boat", "fisher", "wave"], board: true },
-  gunung: { name: "Gunung Berkabut", sky: 0x9aa7b0, fog: 0xb8c2c8, density: 0.04, ground: 0x4f6b4a, sun: 0xe8eef2, moon: 0xe8eef2, obs: 0x8d99ae, glow: false, endGeo: () => new THREE.DodecahedronGeometry(0.6), endColor: 0x7d7f86, decos: ["pine", "rock", "deer"], board: false },
-  kota:   { name: "Kota Malam", sky: 0x141a2e, fog: 0x1d2540, density: 0.015, ground: 0x2b2f3a, sun: 0xffd08a, moon: 0xdfe8ff, obs: 0x5a6378, glow: false, endGeo: () => new THREE.ConeGeometry(0.4, 1.1, 8), endColor: 0xff8c1a, decos: ["building", "lamp", "car"], board: false },
-  sabana: { name: "Sabana Senja", sky: 0xff9f5c, fog: 0xf5b377, density: 0.008, ground: 0xc9a24a, sun: 0xffe0a0, moon: 0xffd27a, obs: 0x7f5539, glow: false, endGeo: () => new THREE.CylinderGeometry(0.3, 0.3, 1.2, 10), endColor: 0xa0785a, decos: ["acacia", "giraffe", "stone"], board: false }
-};
 
 // ---------- Scene ----------
 const renderer = new THREE.WebGLRenderer({ canvas: $("game"), antialias: true });
@@ -87,6 +50,8 @@ let elapsed = 0, timeLeft = GAME_SECONDS, speed = 9;
 let calibT = 0, calibSamples = [], bigTimer = 0;
 let lastCmd = 0, lastVid = -1, lastFrame = performance.now(), landmarker = null;
 
+let extras = null;   // objek latar bergerak milik dunia aktif
+
 function laneX(i) { return (i - (count - 1) / 2) * LANE_GAP; }
 
 function applyTheme() {
@@ -96,6 +61,10 @@ function applyTheme() {
   ground.material.color.setHex(theme.ground);
   sun.color.setHex(theme.sun);
   celestial.material.color.setHex(theme.moon);
+  sun.intensity = theme.sunI || 1;
+  if (extras) extras.objs.forEach(o => scene.remove(o));
+  ground.visible = true;
+  extras = theme.extras ? theme.extras(scene, ground) : null;
   obsMat = new THREE.MeshStandardMaterial({ color: theme.obs, emissive: theme.glow ? theme.obs : 0, emissiveIntensity: theme.glow ? 0.6 : 0 });
   decos.forEach(d => scene.remove(d.g));
   decos = [];
@@ -485,6 +454,7 @@ function loop(now) {
   const dt = Math.min(0.05, (now - lastFrame) / 1000);
   lastFrame = now;
   readPoses();
+  if (extras) extras.update(dt, mode === "play" ? speed : 0, now / 1000);
   if (mode === "calib") calibFrame(dt);
   if (mode === "play") {
     assignSlots();
