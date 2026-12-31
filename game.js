@@ -42,14 +42,98 @@ const scene = new THREE.Scene();
 const camera3 = new THREE.PerspectiveCamera(55, 1, 0.1, 300);
 camera3.position.set(0, 4, 14);
 camera3.lookAt(0, 1.2, -10);
-const sun = new THREE.DirectionalLight(0xffffff, 1);
-sun.position.set(5, 10, 5);
-scene.add(sun, new THREE.AmbientLight(0xffffff, 0.6));
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 400), new THREE.MeshStandardMaterial({ color: 0x333333 }));
+
+// Pencahayaan 3 titik: key light + hemisphere fill + rim light agar volume 3D tegas
+const sun = new THREE.DirectionalLight(0xffffff, 1.1);
+sun.position.set(6, 12, 8);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x222233, 0.45);
+const rim = new THREE.DirectionalLight(0xff66ff, 0.8);
+rim.position.set(-6, 5, -10);
+scene.add(sun, hemi, rim);
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(60, 400),
+  new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0.1 })
+);
 ground.rotation.x = -Math.PI / 2;
 ground.position.z = -180;
 scene.add(ground);
-const obsMat = new THREE.MeshStandardMaterial({ color: 0x888888 });
+
+// Material bersama (color diset 0xffffff karena warna asli dibentuk di CanvasTexture)
+const obsMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.35 });
+const capMat = new THREE.MeshStandardMaterial({ color: 0x262a3f, roughness: 0.4, metalness: 0.65 });
+const edgeMat = new THREE.LineBasicMaterial({ color: 0xbffcff });
+const gapMat = new THREE.MeshBasicMaterial({ color: 0x00ffff, transparent: true, opacity: 0.28, depthWrite: false });
+const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false });
+
+let obsTex = null;
+let groundTex = null;
+
+function makeObsTexture(s) {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext("2d");
+
+  const base = new THREE.Color(s.obs);
+  const dark = base.clone().multiplyScalar(0.38);
+
+  ctx.fillStyle = "#" + base.getHexString();
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Garis diagonal peringatan (seamless horizontal & vertikal)
+  ctx.fillStyle = "#" + dark.getHexString();
+  for (let i = -256; i <= 512; i += 64) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i + 28, 0);
+    ctx.lineTo(i + 28 - 256, 256);
+    ctx.lineTo(i - 256, 256);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function makeGroundTexture(s) {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext("2d");
+
+  const base = new THREE.Color(s.ground);
+  const alt = base.clone().multiplyScalar(0.8);
+  const line = base.clone().lerp(
+    new THREE.Color(s.glow ? s.light : 0xffffff),
+    s.glow ? 0.45 : 0.18
+  );
+
+  ctx.fillStyle = "#" + base.getHexString();
+  ctx.fillRect(0, 0, 256, 256);
+
+  ctx.fillStyle = "#" + alt.getHexString();
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.fillRect(128, 128, 128, 128);
+
+  ctx.strokeStyle = "#" + line.getHexString();
+  ctx.lineWidth = s.glow ? 4 : 3;
+  ctx.strokeRect(0, 0, 128, 128);
+  ctx.strokeRect(128, 0, 128, 128);
+  ctx.strokeRect(0, 128, 128, 128);
+  ctx.strokeRect(128, 128, 128, 128);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(15, 100); // 1 kotak repeat = 4x4 unit dunia
+  tex.anisotropy = 4;
+  return tex;
+}
 
 function resize() {
   const w = innerWidth, h = innerHeight;
@@ -64,18 +148,48 @@ function applyStyle() {
   const s = STYLES[styleKey];
   scene.background = new THREE.Color(s.bg);
   scene.fog = new THREE.FogExp2(s.fog, s.density);
-  ground.material.color.setHex(s.ground);
-  sun.color.setHex(s.light);
-  obsMat.color.setHex(s.obs);
+
+  // Di mode Neon, key light dibuat putih-cyan supaya tidak meredam warna rintangan cyan;
+  // warna magenta (s.light) dipindahkan ke rim light belakang
+  sun.color.setHex(s.glow ? 0xdff8ff : s.light);
+  sun.intensity = s.glow ? 1.15 : 1.1;
+  hemi.color.setHex(s.glow ? 0x66ccff : s.light);
+  hemi.groundColor.setHex(s.ground);
+  rim.color.setHex(s.light);
+  rim.intensity = s.glow ? 0.9 : 0.4;
+
+  if (obsTex) obsTex.dispose();
+  obsTex = makeObsTexture(s);
+  obsMat.map = obsTex;
+  obsMat.color.setHex(0xffffff);
+  obsMat.roughness = s.glow ? 0.28 : 0.55;
+  obsMat.metalness = s.glow ? 0.45 : 0.15;
   obsMat.emissive.setHex(s.glow ? s.obs : 0x000000);
-  obsMat.emissiveIntensity = s.glow ? 0.6 : 0;
+  obsMat.emissiveIntensity = s.glow ? 0.22 : 0; // Jaga rendah agar shading gelap-terang tetap terlihat
+  obsMat.needsUpdate = true;
+
+  if (groundTex) groundTex.dispose();
+  groundTex = makeGroundTexture(s);
+  ground.material.map = groundTex;
+  ground.material.roughness = styleKey === "waves" ? 0.35 : s.glow ? 0.55 : 0.85;
+  ground.material.needsUpdate = true;
+
+  edgeMat.color.copy(new THREE.Color(s.obs).lerp(new THREE.Color(0xffffff), 0.55));
+  capMat.color.copy(new THREE.Color(s.ground).lerp(new THREE.Color(0x1f2937), 0.7));
+  gapMat.color.setHex(s.obs);
+  gapMat.opacity = s.glow ? 0.28 : 0.2;
 }
 
 function laneX(i) { return (i - (count - 1) / 2) * LANE_GAP; }
 
+function removeObsGroup(g) {
+  g.traverse(obj => { if (obj.geometry) obj.geometry.dispose(); });
+  scene.remove(g);
+}
+
 function makePlayer(shirtHex) {
   const g = new THREE.Group();
-  const m = c => new THREE.MeshStandardMaterial({ color: c });
+  const m = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55 });
   const skin = m(0xf1c27d), shirt = m(shirtHex), pants = m(0x33335a);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 12), skin); head.position.y = 1.75;
   const body = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.8, 0.4), shirt); body.position.y = 1.1;
@@ -83,13 +197,20 @@ function makePlayer(shirtHex) {
   const armR = armL.clone(); armR.position.x = 0.5;
   const legL = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.8, 0.25), pants); legL.position.set(-0.2, 0.4, 0);
   const legR = legL.clone(); legR.position.x = 0.2;
-  g.add(head, body, armL, armR, legL, legR);
+
+  // Bayangan di bawah kaki agar karakter tidak terlihat melayang
+  const pShadow = new THREE.Mesh(new THREE.CircleGeometry(0.55, 20), shadowMat);
+  pShadow.rotation.x = -Math.PI / 2;
+  pShadow.position.y = 0.02;
+  g.userData.shadow = pShadow;
+
+  g.add(head, body, armL, armR, legL, legR, pShadow);
   return g;
 }
 
 function buildScene() {
   players.forEach(p => scene.remove(p));
-  obstacles.forEach(o => scene.remove(o.g));
+  obstacles.forEach(o => removeObsGroup(o.g));
   players = []; obstacles = []; scores = []; attempts = []; slotAct = [];
   for (let s = 0; s < count; s++) {
     const p = makePlayer(HEX[s]);
@@ -102,9 +223,39 @@ function buildScene() {
 }
 
 function box(h, x1, x2, y) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(x2 - x1, h, 0.6), obsMat);
+  const w = x2 - x1;
+  const d = 0.65;
+  const geo = new THREE.BoxGeometry(w, h, d);
+
+  // Skala UV supaya motif garis diagonal tidak melar di palang lebar vs dinding tinggi
+  const uv = geo.attributes.uv;
+  const n = geo.attributes.normal;
+  for (let i = 0; i < uv.count; i++) {
+    const nx = Math.abs(n.getX(i)), ny = Math.abs(n.getY(i));
+    const uScale = nx > 0.5 ? d / 2 : w / 2;
+    const vScale = ny > 0.5 ? d / 2 : h / 1.2;
+    uv.setXY(i, uv.getX(i) * uScale, uv.getY(i) * vScale);
+  }
+
+  const m = new THREE.Mesh(geo, obsMat);
   m.position.set((x1 + x2) / 2, y, 0);
+  m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat));
   return m;
+}
+
+function post(w, h, d, x, y) {
+  const geo = new THREE.BoxGeometry(w, h, d);
+  const m = new THREE.Mesh(geo, capMat);
+  m.position.set(x, y, 0);
+  m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat));
+  return m;
+}
+
+function obsShadow(w, d, x) {
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(w, d), shadowMat);
+  s.rotation.x = -Math.PI / 2;
+  s.position.set(x, 0.02, 0);
+  return s;
 }
 
 function spawnObstacle() {
@@ -113,12 +264,33 @@ function spawnObstacle() {
   patternPos++;
   const dir = Math.random() < 0.5 ? -1 : 1;
   const g = new THREE.Group();
-  if (type === "jump") g.add(box(0.6, -6.5, 6.5, 0.5));
-  else if (type === "duck") g.add(box(0.4, -6.5, 6.5, 1.55));
-  else {
-    const gx = dir * 2.4;   // celah ada di sisi "dir"
-    g.add(box(2.5, -6.5, gx - 1.1, 1.25), box(2.5, gx + 1.1, 6.5, 1.25));
+
+  if (type === "jump") {
+    // Palang rendah + penyangga kiri/kanan + bayangan lantai
+    g.add(box(0.6, -6.5, 6.5, 0.5));
+    g.add(post(0.32, 0.95, 0.9, -6.5, 0.475), post(0.32, 0.95, 0.9, 6.5, 0.475));
+    g.add(obsShadow(13.6, 1.5, 0));
+  } else if (type === "duck") {
+    // Palang tinggi dengan tiang gerbang penuh sampai tanah agar jelas harus ditunduki
+    g.add(box(0.4, -6.5, 6.5, 1.55));
+    g.add(post(0.35, 2.0, 0.9, -6.5, 1.0), post(0.35, 2.0, 0.9, 6.5, 1.0));
+    g.add(obsShadow(13.6, 1.8, 0));
+  } else {
+    // Dinding dengan kusen tiang di tepi celah + jalur cahaya pemandu di lantai
+    const gx = dir * 2.4;
+    const lw1 = -6.5, lw2 = gx - 1.1;
+    const rw1 = gx + 1.1, rw2 = 6.5;
+    g.add(box(2.5, lw1, lw2, 1.25), box(2.5, rw1, rw2, 1.25));
+    g.add(post(0.26, 2.65, 0.85, lw2, 1.325), post(0.26, 2.65, 0.85, rw1, 1.325));
+    g.add(obsShadow(lw2 - lw1 + 0.4, 1.5, (lw1 + lw2) / 2));
+    g.add(obsShadow(rw2 - rw1 + 0.4, 1.5, (rw1 + rw2) / 2));
+
+    const lane = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 3.2), gapMat);
+    lane.rotation.x = -Math.PI / 2;
+    lane.position.set(gx, 0.03, 0);
+    g.add(lane);
   }
+
   g.position.z = -60;
   scene.add(g);
   obstacles.push({ g, type, dir, z: -60, ok: new Set(), seen: new Set(), done: false });
@@ -218,6 +390,7 @@ function update(dt) {
   elapsed += dt;
   timeLeft -= dt;
   speed = 9 + Math.min(elapsed / 30, 6) * 0.5;
+  if (groundTex) groundTex.offset.y = (groundTex.offset.y + (speed * dt) / 4) % 1;
 
   spawnCd -= dt;
   if (spawnCd <= 0) {
@@ -243,7 +416,7 @@ function update(dt) {
     }
   }
   obstacles = obstacles.filter(o => {
-    if (o.z > 14) { scene.remove(o.g); return false; }
+    if (o.z > 14) { removeObsGroup(o.g); return false; }
     return true;
   });
 
@@ -254,6 +427,12 @@ function update(dt) {
     const ty = a === "jump" ? 1.1 : 0;
     p.position.y += (ty - p.position.y) * Math.min(1, dt * 15);
     p.scale.y += ((a === "duck" ? 0.6 : 1) - p.scale.y) * Math.min(1, dt * 12);
+    if (p.userData.shadow) {
+      const sy = Math.max(0.01, p.scale.y);
+      p.userData.shadow.position.y = (0.02 - p.position.y) / sy;
+      const shrink = Math.max(0.55, 1 - p.position.y * 0.35);
+      p.userData.shadow.scale.set(shrink, shrink, 1);
+    }
   }
 
   if (timeLeft <= 0) endGame();
@@ -301,7 +480,7 @@ function startNewGame() {
   timeLeft = GAME_SECONDS;
   elapsed = 0;
   spawnCd = 1.5;
-  obstacles.forEach(o => scene.remove(o.g));
+  obstacles.forEach(o => removeObsGroup(o.g));
   obstacles = [];
   patternPos = 0;
   scores = scores.map(() => 0);
@@ -316,7 +495,7 @@ function nextPattern() {
 
 function toMenu() {
   mode = "menu";
-  obstacles.forEach(o => scene.remove(o.g));
+  obstacles.forEach(o => removeObsGroup(o.g));
   obstacles = [];
   $("hud").classList.add("hidden");
   $("bar").classList.add("hidden");
